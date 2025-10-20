@@ -38,6 +38,8 @@ private:
 
   void passThroughFilter(double thre_low, double thre_high, bool flag_in);
 
+  void slopeFilter(const pcl::PointCloud<pcl::PointXYZ>::Ptr & input_cloud, double slope_thresh_rad, double normal_radius);
+
   void radiusOutlierFilter(
     const pcl::PointCloud<pcl::PointXYZ>::Ptr & pcd_cloud0, double radius, int thre_count);
 

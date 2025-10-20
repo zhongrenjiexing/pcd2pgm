@@ -16,6 +16,8 @@
 
 #include "pcl/common/transforms.h"
 #include "pcl/filters/radius_outlier_removal.h"
+#include "pcl/features/integral_image_normal.h"
+#include "pcl/features/normal_3d.h"
 #include "pcl/io/pcd_io.h"
 #include "pcl_conversions/pcl_conversions.h"
 
@@ -42,9 +44,14 @@ Pcd2PgmNode::Pcd2PgmNode(const rclcpp::NodeOptions & options) : Node("pcd2pgm", 
 
   RCLCPP_INFO(get_logger(), "Initial point cloud size: %lu", pcd_cloud_->points.size());
 
-  applyTransform();
+  applyTransform(); // no transform actually
 
   passThroughFilter(thre_z_min_, thre_z_max_, flag_pass_through_);
+  
+  // 新增：局部坡度滤波（地面修复）waste
+  // slopeFilter(cloud_after_pass_through_, 0.26 /*约15度*/, 0.5 /*邻域半径*/);
+
+  
   radiusOutlierFilter(cloud_after_pass_through_, thre_radius_, thres_point_count_);
   setMapTopicMsg(cloud_after_radius_, map_topic_msg_);
 
@@ -104,6 +111,57 @@ void Pcd2PgmNode::passThroughFilter(double thre_low, double thre_high, bool flag
     cloud_after_pass_through_->points.size());
 }
 
+
+void Pcd2PgmNode::slopeFilter(
+  const pcl::PointCloud<pcl::PointXYZ>::Ptr & input_cloud,
+  double slope_thresh_rad,
+  double normal_radius)
+{
+  auto cloud_normals = boost::make_shared<pcl::PointCloud<pcl::Normal>>();
+  pcl::NormalEstimation<pcl::PointXYZ, pcl::Normal> ne;
+  ne.setInputCloud(input_cloud);
+
+  pcl::search::KdTree<pcl::PointXYZ>::Ptr tree(new pcl::search::KdTree<pcl::PointXYZ>());
+  ne.setSearchMethod(tree);
+  ne.setRadiusSearch(normal_radius);  // 邻域半径，一般0.3~0.5m
+
+  ne.compute(*cloud_normals);
+
+  auto filtered_cloud = boost::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+  filtered_cloud->reserve(input_cloud->size());
+
+  const Eigen::Vector3f z_axis(0.0f, 0.0f, 1.0f);
+  int kept = 0;
+
+  for (size_t i = 0; i < input_cloud->points.size(); ++i) {
+    const auto & n = cloud_normals->points[i];
+    if (!std::isfinite(n.normal_x) || !std::isfinite(n.normal_y) || !std::isfinite(n.normal_z)) {
+      continue;
+    }
+
+    Eigen::Vector3f normal(n.normal_x, n.normal_y, n.normal_z);
+    normal.normalize();
+    double angle = std::acos(std::fabs(normal.dot(z_axis)));
+
+    if (angle < slope_thresh_rad) {  // 小于阈值，认为是地面
+      filtered_cloud->points.push_back(input_cloud->points[i]);
+      ++kept;
+    }
+  }
+
+  filtered_cloud->width = kept;
+  filtered_cloud->height = 1;
+  filtered_cloud->is_dense = true;
+
+  RCLCPP_INFO(
+    get_logger(), "After Slope filtering: %d points (keep ratio %.2f%%)",
+    kept, 100.0 * kept / static_cast<double>(input_cloud->size()));
+
+  // 更新 cloud_after_pass_through_，作为后续 radiusOutlierFilter 输入
+  cloud_after_pass_through_ = filtered_cloud;
+}
+
+
 void Pcd2PgmNode::radiusOutlierFilter(
   const pcl::PointCloud<pcl::PointXYZ>::Ptr & input_cloud, double radius, int thre_count)
 {
@@ -143,7 +201,11 @@ void Pcd2PgmNode::setMapTopicMsg(
     x_max = std::max(x_max, static_cast<double>(point.x));
     y_min = std::min(y_min, static_cast<double>(point.y));
     y_max = std::max(y_max, static_cast<double>(point.y));
+    
   }
+
+  std::cout << "x_min: " << x_min << ", x_max: " << x_max << std::endl;
+  std::cout << "y_min: " << y_min << ", y_max: " << y_max << std::endl;
 
   msg.info.origin.position.x = x_min;
   msg.info.origin.position.y = y_min;
