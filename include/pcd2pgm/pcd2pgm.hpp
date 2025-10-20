@@ -58,7 +58,7 @@ private:
   std::string map_topic_name_;
   std::vector<double> odom_to_lidar_odom_;
 
-  std::shared_ptr<pcl::PointCloud<pcl::PointXYZ>> pcd_cloud_;
+  boost::shared_ptr<pcl::PointCloud<pcl::PointXYZ>> pcd_cloud_;
   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_after_pass_through_;
   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_after_radius_;
   nav_msgs::msg::OccupancyGrid map_topic_msg_;

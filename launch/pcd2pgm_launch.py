@@ -31,7 +31,7 @@ def generate_launch_description():
 
     # Create the launch configuration variables``
     params_file = LaunchConfiguration("params_file")
-    rviz_config_file = LaunchConfiguration("rviz_config_file")
+    # rviz_config_file = LaunchConfiguration("rviz_config_file")
 
     stdout_linebuf_envvar = SetEnvironmentVariable(
         "RCUTILS_LOGGING_BUFFERED_STREAM", "1"
@@ -45,11 +45,11 @@ def generate_launch_description():
         description="Full path to the ROS2 parameters file to use for all launched nodes",
     )
 
-    declare_rviz_config_file_cmd = DeclareLaunchArgument(
-        "rviz_config_file",
-        default_value=os.path.join(bringup_dir, "rviz", "pcd2pgm.rviz"),
-        description="Full path to the RVIZ config file to use",
-    )
+    # declare_rviz_config_file_cmd = DeclareLaunchArgument(
+    #     "rviz_config_file",
+    #     default_value=os.path.join(bringup_dir, "rviz", "pcd2pgm.rviz"),
+    #     description="Full path to the RVIZ config file to use",
+    # )
 
     start_pcd2pgm_cmd = Node(
         package="pcd2pgm",
@@ -59,16 +59,16 @@ def generate_launch_description():
         parameters=[params_file],
     )
 
-    start_rviz_cmd = Node(
-        package="rviz2",
-        executable="rviz2",
-        arguments=["-d", rviz_config_file],
-        output="screen",
-        remappings=[
-            ("/tf", "tf"),
-            ("/tf_static", "tf_static"),
-        ],
-    )
+    # start_rviz_cmd = Node(
+    #     package="rviz2",
+    #     executable="rviz2",
+    #     arguments=["-d", rviz_config_file],
+    #     output="screen",
+    #     remappings=[
+    #         ("/tf", "tf"),
+    #         ("/tf_static", "tf_static"),
+    #     ],
+    # )
 
     # Create the launch description and populate
     ld = LaunchDescription()
@@ -79,10 +79,10 @@ def generate_launch_description():
 
     # Declare the launch options
     ld.add_action(declare_params_file_cmd)
-    ld.add_action(declare_rviz_config_file_cmd)
+    # ld.add_action(declare_rviz_config_file_cmd)
 
     # Add the actions to launch all of the navigation nodes
     ld.add_action(start_pcd2pgm_cmd)
-    ld.add_action(start_rviz_cmd)
+    # ld.add_action(start_rviz_cmd)
 
     return ld

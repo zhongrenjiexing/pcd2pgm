@@ -31,7 +31,7 @@ Pcd2PgmNode::Pcd2PgmNode(const rclcpp::NodeOptions & options) : Node("pcd2pgm", 
   map_qos.reliable();
   map_qos.keep_last(1);
 
-  pcd_cloud_ = std::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+  pcd_cloud_ = boost::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
   map_publisher_ = this->create_publisher<nav_msgs::msg::OccupancyGrid>(map_topic_name_, map_qos);
   pcd_publisher_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("pcd_cloud", 10);
 
@@ -90,7 +90,7 @@ void Pcd2PgmNode::getParameters()
 
 void Pcd2PgmNode::passThroughFilter(double thre_low, double thre_high, bool flag_in)
 {
-  auto filtered_cloud = std::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+  auto filtered_cloud = boost::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
   pcl::PassThrough<pcl::PointXYZ> passthrough;
   passthrough.setInputCloud(pcd_cloud_);
   passthrough.setFilterFieldName("z");
@@ -107,7 +107,7 @@ void Pcd2PgmNode::passThroughFilter(double thre_low, double thre_high, bool flag
 void Pcd2PgmNode::radiusOutlierFilter(
   const pcl::PointCloud<pcl::PointXYZ>::Ptr & input_cloud, double radius, int thre_count)
 {
-  auto filtered_cloud = std::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
+  auto filtered_cloud = boost::make_shared<pcl::PointCloud<pcl::PointXYZ>>();
   pcl::RadiusOutlierRemoval<pcl::PointXYZ> radius_outlier;
   radius_outlier.setInputCloud(input_cloud);
   radius_outlier.setRadiusSearch(radius);
