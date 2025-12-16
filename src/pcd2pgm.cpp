@@ -14,11 +14,14 @@
 
 #include "pcd2pgm/pcd2pgm.hpp"
 
+#include <algorithm>
+
 #include "pcl/common/transforms.h"
 #include "pcl/filters/radius_outlier_removal.h"
 #include "pcl/features/integral_image_normal.h"
 #include "pcl/features/normal_3d.h"
 #include "pcl/io/pcd_io.h"
+#include "pcl/io/ply_io.h"
 #include "pcl_conversions/pcl_conversions.h"
 
 namespace pcd2pgm
@@ -37,7 +40,28 @@ Pcd2PgmNode::Pcd2PgmNode(const rclcpp::NodeOptions & options) : Node("pcd2pgm", 
   map_publisher_ = this->create_publisher<nav_msgs::msg::OccupancyGrid>(map_topic_name_, map_qos);
   pcd_publisher_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("pcd_cloud", 10);
 
-  if (pcl::io::loadPCDFile<pcl::PointXYZ>(pcd_file_, *pcd_cloud_) == -1) {
+  // 支持根据文件后缀自动选择加载 PCD 或 PLY
+  std::string file_ext;
+  const auto dot_pos = pcd_file_.find_last_of('.');
+  if (dot_pos != std::string::npos && dot_pos + 1 < pcd_file_.size()) {
+    file_ext = pcd_file_.substr(dot_pos + 1);
+    std::transform(file_ext.begin(), file_ext.end(), file_ext.begin(), ::tolower);
+  }
+
+  int load_result = -1;
+  if (file_ext == "pcd") {
+    load_result = pcl::io::loadPCDFile<pcl::PointXYZ>(pcd_file_, *pcd_cloud_);
+  } else if (file_ext == "ply") {
+    load_result = pcl::io::loadPLYFile<pcl::PointXYZ>(pcd_file_, *pcd_cloud_);
+  } else {
+    RCLCPP_ERROR(
+      get_logger(),
+      "Unsupported file extension for input point cloud: %s (only .pcd / .ply are supported)",
+      pcd_file_.c_str());
+    return;
+  }
+
+  if (load_result == -1) {
     RCLCPP_ERROR(get_logger(), "Couldn't read file: %s", pcd_file_.c_str());
     return;
   }

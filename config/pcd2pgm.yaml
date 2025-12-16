@@ -1,6 +1,7 @@
 pcd2pgm:
   ros__parameters:
-    pcd_file: /home/unitree/zwt_slam_ros1/src/rokilo_go2/FAST_LIO/PCD/scans_leveled.pcd
+    # pcd_file: /home/unitree/zwt_slam_ros1/src/rokilo_go2/FAST_LIO/PCD/scans_leveled.pcd
+    pcd_file: /home/unitree/zwt_slam_ros1/src/rokilo_go2/FAST_LIO/PCD/6L7L_Add613_align_ds.ply
     # pcd_file: /home/unitree/zwt_slam_ros1/src/rokilo_go2/FAST_LIO/PCD/scans_leveled_downsample.pcd
     
     # pcd_file: /home/unitree/zwt_slam_ros1/src/rokilo_go2/FAST_LIO/PCD/scans_6L_subsampled_leveled_translatedXY.pcd
